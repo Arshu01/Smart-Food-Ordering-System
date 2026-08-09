@@ -8,5 +8,7 @@ public interface UserDao {
     User getUser(int userId);
     void updateUser(User user);
     void deleteUser(int userId);
+    User getUser(String email, String password);
     List<User> getAllUsers();
+    List<User> searchCustomers(String keyword);
 }

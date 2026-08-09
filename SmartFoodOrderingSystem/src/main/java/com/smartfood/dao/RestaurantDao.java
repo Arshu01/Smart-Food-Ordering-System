@@ -14,4 +14,6 @@ public interface RestaurantDao {
 	void deleteRestaurant(int restaurantId);
 
 	List<Restaurant> getAllRestaurants();
+	
+	List<Restaurant> searchRestaurant(String keyword);
 }

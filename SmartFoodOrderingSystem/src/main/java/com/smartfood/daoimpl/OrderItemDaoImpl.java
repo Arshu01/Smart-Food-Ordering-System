@@ -27,6 +27,9 @@ public class OrderItemDaoImpl implements OrderItemDao {
 	String FETCH_ALL_ORDERITEMS =
 			"SELECT * FROM orderitem";
 
+	String GET_ORDER_ITEMS_BY_ORDER =
+	        "SELECT * FROM orderitem WHERE orderId=?";
+	
 	public OrderItemDaoImpl() {
 		con = DbConnection.getConnection();
 	}
@@ -138,5 +141,46 @@ public class OrderItemDaoImpl implements OrderItemDao {
 		}
 
 		return orderItems;
+	}
+	@Override
+	public List<OrderItem> getOrderItemsByOrder(int orderId) {
+
+	    List<OrderItem> orderItems = new ArrayList<>();
+
+	    try (PreparedStatement pstmt =
+	            con.prepareStatement(GET_ORDER_ITEMS_BY_ORDER)) {
+
+	        pstmt.setInt(1, orderId);
+
+	        ResultSet rs = pstmt.executeQuery();
+
+	        while (rs.next()) {
+
+	            OrderItem orderItem = new OrderItem(
+
+	                    rs.getInt("orderItemId"),
+
+	                    rs.getInt("orderId"),
+
+	                    rs.getString("itemName"),
+
+	                    rs.getInt("quantity"),
+
+	                    rs.getDouble("totalPrice")
+
+	            );
+
+	            orderItems.add(orderItem);
+
+	        }
+
+	    } catch (SQLException e) {
+
+	        e.printStackTrace();
+
+	    }
+
+	    return orderItems;
+
 	}
 }

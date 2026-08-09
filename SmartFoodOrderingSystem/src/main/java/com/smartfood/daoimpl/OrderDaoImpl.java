@@ -26,15 +26,25 @@ public class OrderDaoImpl implements OrderDao {
 
 	String FETCH_ALL_ORDERS =
 			"SELECT * FROM orders";
+	
+	String GET_USER_ORDERS =
+			"SELECT * FROM orders WHERE userId=? ORDER BY orderDate DESC";
+	
+	String SEARCH_ORDER =
+			"SELECT * FROM orders WHERE " +
+			"CAST(orderId AS CHAR) LIKE ? " +
+			"OR CAST(userId AS CHAR) LIKE ? " +
+			"OR paymentMethod LIKE ? " +
+			"OR status LIKE ?";
 
 	public OrderDaoImpl() {
 		con = DbConnection.getConnection();
 	}
 
 	@Override
-	public void addOrder(Orders order) {
-
-		try (PreparedStatement pstmt = con.prepareStatement(ADD_ORDER)) {
+	public int  addOrder(Orders order) {
+		int orderId = 0;
+		try (PreparedStatement pstmt = con.prepareStatement(ADD_ORDER,Statement.RETURN_GENERATED_KEYS)) {
 
 			pstmt.setInt(1, order.getUserId());
 			pstmt.setInt(2, order.getRestaurantId());
@@ -45,10 +55,17 @@ public class OrderDaoImpl implements OrderDao {
 			pstmt.setString(7, order.getStatus());
 
 			pstmt.executeUpdate();
+			
+			ResultSet rs = pstmt.getGeneratedKeys();
+
+			if (rs.next()) {
+				orderId = rs.getInt(1);
+			}
 
 		} catch (SQLException e) {
 			e.printStackTrace();
 		}
+		return orderId;
 	}
 
 	@Override
@@ -120,6 +137,53 @@ public class OrderDaoImpl implements OrderDao {
 	}
 
 	@Override
+	public List<Orders> getOrdersByUser(int userId) {
+
+	    List<Orders> orders = new ArrayList<>();
+
+	    try (PreparedStatement pstmt = con.prepareStatement(GET_USER_ORDERS)) {
+
+	        pstmt.setInt(1, userId);
+
+	        ResultSet rs = pstmt.executeQuery();
+
+	        while (rs.next()) {
+
+	            Orders order = new Orders(
+
+	                    rs.getInt("orderId"),
+
+	                    rs.getInt("userId"),
+
+	                    rs.getInt("restaurantId"),
+
+	                    rs.getDouble("totalAmount"),
+
+	                    rs.getTimestamp("orderDate"),
+
+	                    rs.getString("address"),
+
+	                    rs.getString("paymentMethod"),
+
+	                    rs.getString("status")
+
+	            );
+
+	            orders.add(order);
+
+	        }
+
+	    } catch (SQLException e) {
+
+	        e.printStackTrace();
+
+	    }
+
+	    return orders;
+	}
+	
+	
+	@Override
 	public List<Orders> getAllOrders() {
 
 		List<Orders> orders = new ArrayList<>();
@@ -151,5 +215,46 @@ public class OrderDaoImpl implements OrderDao {
 		}
 
 		return orders;
+	}
+	
+	@Override
+	public List<Orders> searchOrders(String keyword) {
+
+	    List<Orders> orders = new ArrayList<>();
+
+	    try (PreparedStatement pstmt = con.prepareStatement(SEARCH_ORDER)) {
+
+	        String key = "%" + keyword + "%";
+
+	        pstmt.setString(1, key);
+	        pstmt.setString(2, key);
+	        pstmt.setString(3, key);
+	        pstmt.setString(4, key);
+
+	        ResultSet rs = pstmt.executeQuery();
+
+	        while (rs.next()) {
+
+	            Orders order = new Orders(
+
+	                rs.getInt("orderId"),
+	                rs.getInt("userId"),
+	                rs.getInt("restaurantId"),
+	                rs.getDouble("totalAmount"),
+	                rs.getTimestamp("orderDate"),
+	                rs.getString("address"),
+	                rs.getString("paymentMethod"),
+	                rs.getString("status")
+
+	            );
+
+	            orders.add(order);
+	        }
+
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+
+	    return orders;
 	}
 }

@@ -26,6 +26,9 @@ public class RestaurantDaoImpl implements RestaurantDao {
 
 	String FETCH_ALL_RESTAURANTS =
 			"SELECT * FROM restaurant";
+	
+	String SEARCH_RESTAURANT =
+		    "SELECT * FROM restaurant WHERE LOWER(name) LIKE LOWER(?)";
 
 	public RestaurantDaoImpl() {
 		con = DbConnection.getConnection();
@@ -115,16 +118,58 @@ public class RestaurantDaoImpl implements RestaurantDao {
 	@Override
 	public void deleteRestaurant(int restaurantId) {
 
-		try (PreparedStatement pstmt =
-					 con.prepareStatement(DELETE_RESTAURANT)) {
+	    String DELETE_MENUS =
+	            "DELETE FROM menu WHERE restaurantId=?";
 
-			pstmt.setInt(1, restaurantId);
+	    String DELETE_RESTAURANT =
+	            "DELETE FROM restaurant WHERE restaurantId=?";
 
-			pstmt.executeUpdate();
+	    try {
 
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
+	        // Start transaction
+	        con.setAutoCommit(false);
+
+	        // 1. Delete all menu items
+	        try (PreparedStatement menuStmt =
+	                     con.prepareStatement(DELETE_MENUS)) {
+
+	            menuStmt.setInt(1, restaurantId);
+	            menuStmt.executeUpdate();
+	        }
+
+	        // 2. Delete restaurant
+	        try (PreparedStatement restaurantStmt =
+	                     con.prepareStatement(DELETE_RESTAURANT)) {
+
+	            restaurantStmt.setInt(1, restaurantId);
+	            restaurantStmt.executeUpdate();
+	        }
+
+	        // Commit both operations
+	        con.commit();
+
+	        System.out.println(
+	            "Restaurant deleted successfully: " + restaurantId
+	        );
+
+	    } catch (SQLException e) {
+
+	        try {
+	            con.rollback();
+	        } catch (SQLException rollbackException) {
+	            rollbackException.printStackTrace();
+	        }
+
+	        e.printStackTrace();
+
+	    } finally {
+
+	        try {
+	            con.setAutoCommit(true);
+	        } catch (SQLException e) {
+	            e.printStackTrace();
+	        }
+	    }
 	}
 
 	@Override
@@ -162,5 +207,48 @@ public class RestaurantDaoImpl implements RestaurantDao {
 		}
 
 		return restaurants;
+	}
+	
+	@Override
+	public List<Restaurant> searchRestaurant(String keyword) {
+
+	    List<Restaurant> restaurants = new ArrayList<>();
+
+	    try (PreparedStatement pstmt = con.prepareStatement(SEARCH_RESTAURANT)) {
+
+	        System.out.println("Searching for : " + keyword);
+
+	        pstmt.setString(1, "%" + keyword + "%");
+
+	        ResultSet rs = pstmt.executeQuery();
+
+	        while (rs.next()) {
+
+	            System.out.println("Found : " + rs.getString("name"));
+
+	            Restaurant restaurant = new Restaurant(
+
+	                    rs.getInt("restaurantId"),
+	                    rs.getString("name"),
+	                    rs.getInt("admin_id"),
+	                    rs.getString("address"),
+	                    rs.getString("cuisineType"),
+	                    rs.getDouble("rating"),
+	                    rs.getInt("eta"),
+	                    rs.getString("imageUrl"),
+	                    rs.getBoolean("isAvailable")
+
+	            );
+
+	            restaurants.add(restaurant);
+	        }
+
+	        System.out.println("Total Found : " + restaurants.size());
+
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
+
+	    return restaurants;
 	}
 }

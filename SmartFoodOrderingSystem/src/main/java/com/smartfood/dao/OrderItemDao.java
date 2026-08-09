@@ -5,13 +5,17 @@ import com.smartfood.model.OrderItem;
 
 public interface OrderItemDao {
 
-	void addOrderItem(OrderItem orderItem);
+    void addOrderItem(OrderItem orderItem);
 
-	OrderItem getOrderItem(int orderItemId);
+    OrderItem getOrderItem(int orderItemId);
 
-	void updateOrderItem(OrderItem orderItem);
+    void updateOrderItem(OrderItem orderItem);
 
-	void deleteOrderItem(int orderItemId);
+    void deleteOrderItem(int orderItemId);
 
-	List<OrderItem> getAllOrderItems();
+    List<OrderItem> getAllOrderItems();
+
+    // Fetch all items of a particular order
+    List<OrderItem> getOrderItemsByOrder(int orderId);
+
 }

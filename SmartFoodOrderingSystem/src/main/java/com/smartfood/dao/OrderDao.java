@@ -5,7 +5,7 @@ import com.smartfood.model.Orders;
 
 public interface OrderDao {
 
-	void addOrder(Orders order);
+	int addOrder(Orders order);
 
 	Orders getOrder(int orderId);
 
@@ -13,5 +13,9 @@ public interface OrderDao {
 
 	void deleteOrder(int orderId);
 
+	List<Orders> getOrdersByUser(int userId);
+	
 	List<Orders> getAllOrders();
+	
+	List<Orders> searchOrders(String keyword);
 }

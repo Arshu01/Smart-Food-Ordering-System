@@ -15,7 +15,10 @@ public class UserDaoImpl implements UserDao {
     String GET_USER = "SELECT * FROM user WHERE userId=?";
     String UPDATE_USER = "UPDATE user SET username=?,password=?,email=?,address=?,phoneNumber=? WHERE userId=?";
     String DELETE_USER = "DELETE FROM user WHERE userId=?";
+    String LOGIN_USER = "SELECT * FROM user WHERE email=? AND password=?";
     String FETCH_ALL_USERS = "SELECT * FROM user";
+    String SEARCH_CUSTOMERS =
+    		"SELECT * FROM user WHERE username LIKE ? OR email LIKE ? OR phoneNumber LIKE ?";
     public UserDaoImpl() {
         con = DbConnection.getConnection();
     }
@@ -110,6 +113,39 @@ public class UserDaoImpl implements UserDao {
     }
     
     @Override
+    public User getUser(String email, String password) {
+
+    	User user = null;
+
+    	try (PreparedStatement pstmt = con.prepareStatement(LOGIN_USER)) {
+
+    		pstmt.setString(1, email);
+    		pstmt.setString(2, password);
+
+    		ResultSet rs = pstmt.executeQuery();
+
+    		if (rs.next()) {
+
+    			user = new User();
+
+    			user.setUserId(rs.getInt("userId"));
+    			user.setUsername(rs.getString("username"));
+    			user.setPassword(rs.getString("password"));
+    			user.setEmail(rs.getString("email"));
+    			user.setAddress(rs.getString("address"));
+    			user.setPhoneNumber(rs.getString("phoneNumber"));
+    			user.setRole(rs.getString("role"));
+
+    		}
+
+    	} catch (SQLException e) {
+    		e.printStackTrace();
+    	}
+
+    	return user;
+    }
+    
+    @Override
     public List<User> getAllUsers() {
 
         List<User> users = new ArrayList<>();
@@ -118,7 +154,7 @@ public class UserDaoImpl implements UserDao {
              ResultSet result = pstmt.executeQuery()) {
 
             while (result.next()) {
-            	int userId=result.getInt("userid");
+            	int userId=result.getInt("userId");
 				String username=result.getString("username");
 				String password=result.getString("password");
 				String email=result.getString("email");
@@ -129,6 +165,45 @@ public class UserDaoImpl implements UserDao {
 				Timestamp lastLoginDate=result.getTimestamp("lastLoginDate");
 				user =new User(userId,username,password,email,address,phoneNumber,role,createdDate,lastLoginDate);
 				users.add(user);
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return users;
+    }
+    
+    @Override
+    public List<User> searchCustomers(String keyword) {
+
+        List<User> users = new ArrayList<>();
+
+        try (PreparedStatement ps = con.prepareStatement(SEARCH_CUSTOMERS)) {
+
+            String key = "%" + keyword + "%";
+
+            ps.setString(1, key);
+            ps.setString(2, key);
+            ps.setString(3, key);
+
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+
+                User user = new User(
+                        rs.getInt("userId"),
+                        rs.getString("username"),
+                        rs.getString("password"),
+                        rs.getString("email"),
+                        rs.getString("address"),
+                        rs.getString("phoneNumber"),
+                        rs.getString("role"),
+                        rs.getTimestamp("createdDate"),
+                        rs.getTimestamp("lastLoginDate")
+                );
+
+                users.add(user);
             }
 
         } catch (SQLException e) {
